@@ -1,0 +1,222 @@
+--[[
+    Komas hub | 22S DUELS PROJECT
+    STATUS: SYNTAX FIXED (NO MORE '/' ERROR)
+    FEATURES: MOUSE UNLOCK, STEAL RADIUS, KEYBINDS
+]]
+
+--// INITIALIZATION
+if not game:IsLoaded() then game.Loaded:Wait() end
+local Players = game:GetService("Players")
+local RS = game:GetService("RunService")
+local TS = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local LP = Players.LocalPlayer
+
+--// PREVENT DUPLICATION
+if game.CoreGui:FindFirstChild("KomasHub_Final_Fix") then game.CoreGui["KomasHub_Final_Fix"]:Destroy() end
+
+--// CONFIG TABLE
+getgenv().KomaConfig = {
+    Visible = true,
+    ToggleKey = Enum.KeyCode.Insert,
+    
+    -- Steal logic
+    AutoSteal = true,
+    StealRange = 65,
+    StealDelay = 0.01,
+    
+    -- Features
+    Speed = false, Speed_Bind = Enum.KeyCode.V, Speed_Val = 65,
+    SpinBot = false, SpinBot_Bind = Enum.KeyCode.N, SpinBot_Val = 45,
+    AntiRagdoll = true,
+    Gravity_Val = 35,
+    HopPower_Val = 18,
+    
+    -- Visuals
+    Accent = Color3.fromRGB(140, 50, 255),
+    BG = Color3.fromRGB(5, 5, 5)
+}
+
+--// UI CONSTRUCTION
+local Screen = Instance.new("ScreenGui", game.CoreGui)
+Screen.Name = "KomasHub_Final_Fix"
+
+-- LOPÁS JELZŐ (CENTER NOTIFIER)
+local Notifier = Instance.new("Frame", Screen)
+Notifier.Size = UDim2.new(0, 220, 0, 40)
+Notifier.Position = UDim2.new(0.5, -110, 0.85, 0)
+Notifier.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+Notifier.BackgroundTransparency = 0.3
+Notifier.Visible = false
+Instance.new("UICorner", Notifier)
+
+local NotifierText = Instance.new("TextLabel", Notifier)
+NotifierText.Size = UDim2.new(1, 0, 1, 0)
+NotifierText.TextColor3 = getgenv().KomaConfig.Accent
+NotifierText.Font = Enum.Font.GothamBold
+NotifierText.TextSize = 14
+NotifierText.Text = "LOPÁS FOLYAMATBAN..."
+NotifierText.BackgroundTransparency = 1
+
+-- Main Frame
+local Main = Instance.new("Frame", Screen)
+Main.Size = UDim2.new(0, 580, 0, 680)
+Main.Position = UDim2.new(0.5, -290, 0.5, -340)
+Main.BackgroundColor3 = getgenv().KomaConfig.BG
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 20)
+local Stroke = Instance.new("UIStroke", Main)
+Stroke.Color = getgenv().KomaConfig.Accent
+Stroke.Thickness = 2.5
+
+-- Header
+local Header = Instance.new("TextLabel", Main)
+Header.Text = "Komas hub"; Header.Size = UDim2.new(1, 0, 0, 45); Header.Position = UDim2.new(0, 0, 0, 12); Header.TextColor3 = Color3.new(1,1,1); Header.Font = "GothamBold"; Header.TextSize = 26; Header.BackgroundTransparency = 1
+
+local Sub = Instance.new("TextLabel", Main)
+Sub.Text = "discord.gg" .. "/" .. "Rs7Df3ERK6" -- SZINTAXIS FIX (A '/' szétválasztva)
+Sub.Size = UDim2.new(1, 0, 0, 20); Sub.Position = UDim2.new(0, 0, 0, 38); Sub.TextColor3 = getgenv().KomaConfig.Accent; Sub.Font = "GothamBold"; Sub.TextSize = 13; Sub.BackgroundTransparency = 1
+
+-- Two Column System
+local LeftCol = Instance.new("ScrollingFrame", Main)
+LeftCol.Size = UDim2.new(0.5, -25, 1, -120); LeftCol.Position = UDim2.new(0, 20, 0, 80); LeftCol.BackgroundTransparency = 1; LeftCol.ScrollBarThickness = 0; LeftCol.CanvasSize = UDim2.new(0, 0, 3, 0)
+Instance.new("UIListLayout", LeftCol).Padding = UDim.new(0, 18)
+
+local RightCol = Instance.new("ScrollingFrame", Main)
+RightCol.Size = UDim2.new(0.5, -25, 1, -120); RightCol.Position = UDim2.new(0.5, 5, 0, 80); RightCol.BackgroundTransparency = 1; RightCol.ScrollBarThickness = 0; RightCol.CanvasSize = UDim2.new(0, 0, 3, 0)
+Instance.new("UIListLayout", RightCol).Padding = UDim.new(0, 18)
+
+--// MOUSE & TOGGLE LOGIC (FIXED)
+local function UpdateMouse()
+    if getgenv().KomaConfig.Visible then
+        UIS.MouseIconEnabled = true
+        UIS.MouseBehavior = Enum.MouseBehavior.Default
+    else
+        UIS.MouseIconEnabled = false
+        UIS.MouseBehavior = Enum.MouseBehavior.Default -- Felszabadítja az egeret
+    end
+end
+
+local function Toggle()
+    getgenv().KomaConfig.Visible = not getgenv().KomaConfig.Visible
+    Main.Visible = getgenv().KomaConfig.Visible
+    UpdateMouse()
+end
+
+UIS.InputBegan:Connect(function(i, g)
+    if not g and i.KeyCode == getgenv().KomaConfig.ToggleKey then Toggle() end
+end)
+
+--// COMPONENT FACTORY
+local function CreateToggle(parent, name, var, bind_var)
+    local Frame = Instance.new("Frame", parent)
+    Frame.Size = UDim2.new(1, 0, 0, 48); Frame.BackgroundTransparency = 1
+    
+    if bind_var then
+        local B = Instance.new("TextButton", Frame)
+        B.Size = UDim2.new(0, 34, 0, 34); B.Position = UDim2.new(0, 0, 0.5, -17); B.BackgroundColor3 = getgenv().KomaConfig.Accent; B.Text = getgenv().KomaConfig[bind_var].Name; B.TextColor3 = Color3.new(1,1,1); B.Font = "GothamBold"; B.TextSize = 12; Instance.new("UICorner", B).CornerRadius = UDim.new(0, 8)
+        B.MouseButton1Click:Connect(function()
+            B.Text = "..."
+            local con; con = UIS.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.Keyboard then
+                    getgenv().KomaConfig[bind_var] = input.KeyCode; B.Text = input.KeyCode.Name; con:Disconnect()
+                end
+            end)
+        end)
+    end
+    
+    local L = Instance.new("TextLabel", Frame); L.Text = name; L.Position = UDim2.new(0, (bind_var and 45 or 5), 0, 0); L.Size = UDim2.new(0.6, 0, 1, 0); L.TextColor3 = Color3.new(1,1,1); L.Font = "GothamBold"; L.TextSize = 14; L.TextXAlignment = "Left"; L.BackgroundTransparency = 1
+    local T = Instance.new("TextButton", Frame); T.Size = UDim2.new(0, 48, 0, 24); T.Position = UDim2.new(1, -50, 0.5, -12); T.BackgroundColor3 = getgenv().KomaConfig[var] and getgenv().KomaConfig.Accent or Color3.fromRGB(30, 30, 30); T.Text = ""; Instance.new("UICorner", T).CornerRadius = UDim.new(1, 0)
+    local D = Instance.new("Frame", T); D.Size = UDim2.new(0, 18, 0, 18); D.Position = getgenv().KomaConfig[var] and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9); D.BackgroundColor3 = Color3.new(1,1,1); Instance.new("UICorner", D).CornerRadius = UDim.new(1, 0)
+    
+    T.MouseButton1Click:Connect(function()
+        getgenv().KomaConfig[var] = not getgenv().KomaConfig[var]
+        TS:Create(T, TweenInfo.new(0.2), {BackgroundColor3 = getgenv().KomaConfig[var] and getgenv().KomaConfig.Accent or Color3.fromRGB(30, 30, 30)}):Play()
+        TS:Create(D, TweenInfo.new(0.2), {Position = getgenv().KomaConfig[var] and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)}):Play()
+    end)
+end
+
+local function CreateSlider(parent, name, min, max, var)
+    local Frame = Instance.new("Frame", parent); Frame.Size = UDim2.new(1, 0, 0, 55); Frame.BackgroundTransparency = 1
+    local L = Instance.new("TextLabel", Frame); L.Text = name; L.Size = UDim2.new(0.6, 0, 0, 20); L.TextColor3 = Color3.fromRGB(180, 180, 180); L.Font = "GothamBold"; L.TextSize = 12; L.TextXAlignment = "Left"; L.BackgroundTransparency = 1
+    local V = Instance.new("TextLabel", Frame); V.Text = tostring(getgenv().KomaConfig[var]); V.Size = UDim2.new(0, 40, 0, 20); V.Position = UDim2.new(1, -45, 0, 0); V.TextColor3 = Color3.new(1,1,1); V.Font = "GothamBold"; V.TextSize = 11; V.BackgroundColor3 = Color3.fromRGB(15,15,15); Instance.new("UICorner", V)
+    local B = Instance.new("Frame", Frame); B.Size = UDim2.new(1, 0, 0, 5); B.Position = UDim2.new(0, 0, 0, 35); B.BackgroundColor3 = Color3.fromRGB(30,30,30); Instance.new("UICorner", B)
+    local F = Instance.new("Frame", B); F.Size = UDim2.new((getgenv().KomaConfig[var]-min)/(max-min), 0, 1, 0); F.BackgroundColor3 = getgenv().KomaConfig.Accent; Instance.new("UICorner", F)
+    local Trig = Instance.new("TextButton", B); Trig.Size = UDim2.new(1,0,4,0); Trig.Position = UDim2.new(0,0,-1.5,0); Trig.BackgroundTransparency = 1; Trig.Text = ""
+    Trig.MouseButton1Down:Connect(function()
+        local M; M = UIS.InputChanged:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseMovement then
+                local p = math.clamp((input.Position.X - B.AbsolutePosition.X) / B.AbsoluteSize.X, 0, 1)
+                local val = math.floor(min + (max - min) * p)
+                getgenv().KomaConfig[var] = val; V.Text = tostring(val); F.Size = UDim2.new(p, 0, 1, 0)
+            end
+        end)
+        UIS.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then M:Disconnect() end end)
+    end)
+end
+
+--// LOAD HUB CONTENT
+CreateToggle(LeftCol, "Auto Steal MASTER", "AutoSteal", nil)
+CreateSlider(LeftCol, "Steal Radius", 5, 250, "StealRange")
+CreateToggle(LeftCol, "Speed Boost", "Speed", "Speed_Bind")
+CreateSlider(LeftCol, "Speed Power", 16, 400, "Speed_Val")
+CreateToggle(LeftCol, "Spin Bot", "SpinBot", "SpinBot_Bind")
+
+CreateToggle(RightCol, "Anti Ragdoll", "AntiRagdoll", nil)
+CreateSlider(RightCol, "Gravity %", 0, 100, "Gravity_Val")
+CreateSlider(RightCol, "Hop Power", 1, 250, "HopPower_Val")
+CreateToggle(RightCol, "Auto Left", "AutoLeft", "AutoLeft_Bind")
+CreateToggle(RightCol, "Auto Right", "AutoRight", "AutoRight_Bind")
+
+--// STEAL ENGINE & PHYSICS
+task.spawn(function()
+    while task.wait(0.01) do
+        local stealing = false
+        if getgenv().KomaConfig.AutoSteal then
+            pcall(function()
+                local r = LP.Character.HumanoidRootPart.Position
+                for _, o in pairs(workspace:GetDescendants()) do
+                    if (o:IsA("ProximityPrompt") or o:IsA("ClickDetector")) then
+                        local p = o.Parent
+                        if p:IsA("BasePart") and (p.Position - r).Magnitude < getgenv().KomaConfig.StealRange then
+                            stealing = true
+                            if o:IsA("ProximityPrompt") then fireproximityprompt(o) else fireclickdetector(o) end
+                        end
+                    end
+                end
+            end)
+        end
+        Notifier.Visible = stealing
+    end
+end)
+
+-- Keybind Handler
+UIS.InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    for k, v in pairs(getgenv().KomaConfig) do
+        if string.find(tostring(k), "_Bind") and input.KeyCode == v then
+            local t = string.gsub(tostring(k), "_Bind", "")
+            getgenv().KomaConfig[t] = not getgenv().KomaConfig[t]
+        end
+    end
+end)
+
+-- Movement
+RS.Heartbeat:Connect(function()
+    pcall(function()
+        local c = LP.Character
+        local h = c.Humanoid
+        local r = c.HumanoidRootPart
+        if getgenv().KomaConfig.Speed and h.MoveDirection.Magnitude > 0 then
+            r.AssemblyLinearVelocity = Vector3.new(h.MoveDirection.X * getgenv().KomaConfig.Speed_Val, r.AssemblyLinearVelocity.Y, h.MoveDirection.Z * getgenv().KomaConfig.Speed_Val)
+        end
+        workspace.Gravity = (196.2 * (getgenv().KomaConfig.Gravity_Val / 100))
+    end)
+end)
+
+-- Drag
+local d, di, ds, sp
+Main.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then d = true ds = i.Position sp = Main.Position end end)
+Main.InputChanged:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseMovement then di = i end end)
+UIS.InputChanged:Connect(function(i) if i == di and d then local delta = i.Position - ds Main.Position = UDim2.new(sp.X.Scale, sp.X.Offset + delta.X, sp.Y.Scale, sp.Y.Offset + delta.Y) end end)
+
+print("Komas hub FIXED | discord.gg/Rs7Df3ERK6")
